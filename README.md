@@ -3,10 +3,10 @@
 ## Team Members
 | Role | Name | GitHub |
 |------|------|--------|
-| Test Lead | Glyzelle Laresma | @glyyiii |
-| Developer | Gelrick Mamites | [@mamitesgelrickdashlang] |
-| Manual & Non-Functional Tester | Mary Faith Lirasan | [@Faith-lirasan] |
-| Automation Tester | Zyra Marie Glipa | [@zipsieee|
+ Test Lead | Glyzelle Laresma | @glyyiii 
+ Developer | Gelrick Mamites | [@mamitesgelrickdashlang] 
+ Manual & Non-Functional Tester | Mary Faith Lirasan | [@Faith-lirasan] 
+ Automation Tester | Zyra Marie Glipa | [@zipsieee|
 
 ## Stack
 - **Backend:** Python (FastAPI, SQLite)
