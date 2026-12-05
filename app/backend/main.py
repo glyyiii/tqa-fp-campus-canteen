@@ -5,11 +5,12 @@ from typing import List
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 import database
+import datetime
 from app.models import User, MenuItem, Order
 
 database.Base.metadata.create_all(bind=database.engine)
 
-app = FastAPI(title="Campus Canteen API")
+app = FastAPI(title="MOCU Canteen API")
 
 app.add_middleware(
     CORSMiddleware,
@@ -37,14 +38,8 @@ class MenuResponse(BaseModel):
     class Config:
         from_attributes = True
 
-class OrderResponse(BaseModel):
-    id: int
-    item_name: str
-    quantity: int
-    total_price: float
+class StatusUpdate(BaseModel):
     status: str
-    class Config:
-        from_attributes = True
 
 @app.get("/api/menu", response_model=List[MenuResponse])
 def get_menu(db: Session = Depends(database.get_db)):
@@ -64,7 +59,14 @@ def create_order(req: OrderRequest, db: Session = Depends(database.get_db)):
         raise HTTPException(status_code=400, detail="Not enough stock")
     
     total = item.price * req.quantity
+    
+    # Generate Reference Code (MOCU Format)
+    today = datetime.date.today().strftime("%Y%m%d")
+    order_count = db.query(Order).count() + 1
+    ref_code = f"MOCU-{today}-{order_count:03d}"
+
     new_order = Order(
+        reference_code=ref_code,
         student_id=req.student_id,
         item_id=req.item_id,
         quantity=req.quantity,
@@ -75,9 +77,7 @@ def create_order(req: OrderRequest, db: Session = Depends(database.get_db)):
     db.add(new_order)
     db.commit()
     db.refresh(new_order)
-    return {"message": "Order placed", "order_id": new_order.id, "total": total}
-
-# --- NEW ENDPOINTS FOR DASHBOARD FEATURES ---
+    return {"message": "Order placed", "order_id": new_order.id, "reference": ref_code, "total": total}
 
 @app.get("/api/orders/{student_id}")
 def get_student_orders(student_id: int, db: Session = Depends(database.get_db)):
@@ -87,6 +87,7 @@ def get_student_orders(student_id: int, db: Session = Depends(database.get_db)):
         item = db.query(MenuItem).filter(MenuItem.id == o.item_id).first()
         result.append({
             "id": o.id,
+            "reference": o.reference_code,
             "item_name": item.name if item else "Unknown",
             "quantity": o.quantity,
             "total_price": o.total_price,
@@ -94,22 +95,36 @@ def get_student_orders(student_id: int, db: Session = Depends(database.get_db)):
         })
     return result
 
-@app.get("/api/reports/sales")
-def get_sales_report(db: Session = Depends(database.get_db)):
-    total_orders = db.query(Order).count()
-    total_revenue = db.query(func.sum(Order.total_price)).scalar() or 0
-    return {"total_orders": total_orders, "total_revenue": total_revenue}
-
-    # Add this at the bottom of main.py
-class StatusUpdate(BaseModel):
-    status: str
-
 @app.put("/api/orders/{order_id}/status")
 def update_order_status(order_id: int, req: StatusUpdate, db: Session = Depends(database.get_db)):
     order = db.query(Order).filter(Order.id == order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
-    
     order.status = req.status
     db.commit()
-    return {"message": "Status updated successfully", "new_status": order.status}
+    return {"message": "Status updated successfully"}
+
+@app.get("/api/reports/sales")
+def get_sales_report(db: Session = Depends(database.get_db)):
+    total_orders = db.query(Order).filter(Order.status == "claimed").count()
+    total_revenue = db.query(func.sum(Order.total_price)).filter(Order.status == "claimed").scalar() or 0
+    
+    best_seller_name = "None yet"
+    try:
+        best_seller_data = db.query(Order.item_id, func.sum(Order.quantity).label('total_qty'))\
+            .filter(Order.status == "claimed")\
+            .group_by(Order.item_id)\
+            .order_by(func.sum(Order.quantity).desc()).first()
+            
+        if best_seller_data:
+            item = db.query(MenuItem).filter(MenuItem.id == best_seller_data[0]).first()
+            if item:
+                best_seller_name = item.name
+    except Exception:
+        pass
+
+    return {
+        "total_orders": total_orders, 
+        "total_revenue": total_revenue, 
+        "best_seller": best_seller_name
+    }

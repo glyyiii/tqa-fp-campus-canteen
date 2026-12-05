@@ -14,7 +14,6 @@ let cart = [];
 
 if (!localStorage.getItem('user_id')) { window.location.href = 'login.html'; }
 
-// Mapped exactly to the images you provided!
 const foodImages = {
     "Pancit Canton": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTP9tdz6D7h654AGnuk8e6TAail2a6mQFU3pusfIYXYAClgwmt7o3qYM0Dh&s=10",
     "Fried Chicken": "https://www.butterbeready.com/wp-content/uploads/2023/06/DK6A2529.jpg",
@@ -30,11 +29,10 @@ const foodImages = {
 };
 const defaultImg = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=500&q=80";
 
-// Helper to categorize items properly
 function getCategory(name) {
     if (["Coke Mismo", "C2 Green Tea", "Iced Coffee"].includes(name)) return "Drinks";
     if (["Puto", "Siopao", "Lumpia", "Pinaypay Banana"].includes(name)) return "Snacks";
-    return "Meals"; // Pancit, Chicken, Rice, Spaghetti, Fried Rice
+    return "Meals";
 }
 
 function showToast(message, type = 'success') {
@@ -165,8 +163,21 @@ async function checkout() {
     if (cart.length === 0) return showToast('Cart is empty', 'error');
     const userId = localStorage.getItem('user_id');
     try {
-        for (const item of cart) await fetch('http://localhost:8000/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ student_id: parseInt(userId), item_id: item.id, quantity: item.qty }) });
-        cart = []; updateCartUI(); toggleCart(); showToast('Pre-order placed!'); loadMenu();
-    } catch (error) { showToast('Checkout failed', 'error'); }
+        let lastRef = "";
+        for (const item of cart) {
+            const res = await fetch('http://localhost:8000/api/orders', { 
+                method: 'POST', 
+                headers: { 'Content-Type': 'application/json' }, 
+                body: JSON.stringify({ student_id: parseInt(userId), item_id: item.id, quantity: item.qty }) 
+            });
+            const data = await res.json();
+            if(data.reference) lastRef = data.reference;
+        }
+        cart = []; updateCartUI(); toggleCart(); 
+        showToast(`Order placed! Ref: ${lastRef}`); 
+        loadMenu();
+    } catch (error) { 
+        showToast('Checkout failed', 'error'); 
+    }
 }
 loadMenu();
