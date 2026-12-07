@@ -1,4 +1,4 @@
-*** Settings ***
+﻿*** Settings ***
 Library    SeleniumLibrary
 Resource   resources/common_keywords.robot
 Suite Setup    Login As Student
@@ -10,6 +10,6 @@ Menu Displays Items
     Wait Until Page Contains    Fried Chicken    timeout=5s
 
 Place An Order
-    Click Button    xpath=//button[contains(text(), 'Order')][1]
-    Handle Alert    accept
-    Alert Should Not Be Present
+    Click Button    xpath=//button[contains(@class, 'bg-brand')][1]
+    Wait Until Page Contains    Cart    timeout=5s
+    Sleep    1s
