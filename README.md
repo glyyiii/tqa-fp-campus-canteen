@@ -1,4 +1,4 @@
-# Fookeyqou Canteen - Pre-Order and Pickup System
+# MOCU Canteen - Pre-Order and Pickup System
 
 ## Team Members
 | Role | Name | GitHub |
