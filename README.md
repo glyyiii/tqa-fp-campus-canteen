@@ -4,7 +4,7 @@
 | Role | Name | GitHub |
 |------|------|--------|
  Test Lead | Glyzelle Laresma | @glyyiii 
- Developer | Gelrick Mamites | @mamitesgelrickdashlang 
+ Developer | Gelrick Mamites | @mamitesgelrick-lang 
  Manual & Non-Functional Tester | Mary Faith Lirasan | @Faith-lirasan 
  Automation Tester | Zyra Marie Glipa | @zipsieee |
 
